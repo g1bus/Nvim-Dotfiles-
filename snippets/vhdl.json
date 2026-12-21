@@ -1,0 +1,263 @@
+{
+  "Libraries (std_logic + numeric_std)": {
+    "prefix": "libs",
+    "description": "IEEE context clause most designs need",
+    "body": ["library ieee;", "use ieee.std_logic_1164.all;", "use ieee.numeric_std.all;", "$0"]
+  },
+  "Entity + architecture": {
+    "prefix": "module",
+    "description": "Complete design unit with clock/reset ports",
+    "body": [
+      "library ieee;",
+      "use ieee.std_logic_1164.all;",
+      "use ieee.numeric_std.all;",
+      "",
+      "entity ${1:$TM_FILENAME_BASE} is",
+      "\tgeneric (",
+      "\t\t${2:G_WIDTH} : positive := ${3:8}",
+      "\t);",
+      "\tport (",
+      "\t\tclk   : in  std_logic;",
+      "\t\trst_n : in  std_logic;",
+      "\t\t$0",
+      "\t);",
+      "end entity $1;",
+      "",
+      "architecture ${4:rtl} of $1 is",
+      "begin",
+      "",
+      "end architecture $4;"
+    ]
+  },
+  "Clocked process, sync reset": {
+    "prefix": "ff",
+    "description": "rising_edge process with synchronous reset",
+    "body": [
+      "${1:reg}_p : process (${2:clk})",
+      "begin",
+      "\tif rising_edge($2) then",
+      "\t\tif ${3:rst_n} = '${4:0}' then",
+      "\t\t\t${5:-- reset values}",
+      "\t\telse",
+      "\t\t\t$0",
+      "\t\tend if;",
+      "\tend if;",
+      "end process $1_p;"
+    ]
+  },
+  "Clocked process, async reset": {
+    "prefix": "ffa",
+    "description": "rising_edge process with asynchronous reset",
+    "body": [
+      "${1:reg}_p : process (${2:clk}, ${3:rst_n})",
+      "begin",
+      "\tif $3 = '${4:0}' then",
+      "\t\t${5:-- reset values}",
+      "\telsif rising_edge($2) then",
+      "\t\t$0",
+      "\tend if;",
+      "end process $1_p;"
+    ]
+  },
+  "Combinational process (VHDL-2008 all)": {
+    "prefix": "comb",
+    "description": "process (all) with defaults first, to avoid latches",
+    "body": [
+      "${1:comb}_p : process (all)",
+      "begin",
+      "\t${2:-- defaults first: every output assigned on every path, or you get a latch}",
+      "\t$0",
+      "end process $1_p;"
+    ]
+  },
+  "State machine (one process)": {
+    "prefix": "fsm",
+    "description": "Enumerated-type FSM, registered, synchronous reset",
+    "body": [
+      "type ${1:t_state} is (${2:S_IDLE}, ${3:S_RUN}, ${4:S_DONE});",
+      "signal ${5:state} : $1 := $2;",
+      "",
+      "-- (move the two lines above into the architecture's declarative part)",
+      "",
+      "${6:fsm}_p : process (${7:clk})",
+      "begin",
+      "\tif rising_edge($7) then",
+      "\t\tif ${8:rst_n} = '0' then",
+      "\t\t\t$5 <= $2;",
+      "\t\telse",
+      "\t\t\tcase $5 is",
+      "\t\t\t\twhen $2 =>",
+      "\t\t\t\t\t$0",
+      "\t\t\t\twhen $3 =>",
+      "\t\t\t\t\tnull;",
+      "\t\t\t\twhen $4 =>",
+      "\t\t\t\t\t$5 <= $2;",
+      "\t\t\tend case;",
+      "\t\tend if;",
+      "\tend if;",
+      "end process $6_p;"
+    ]
+  },
+  "Counter": {
+    "prefix": "counter",
+    "description": "Wrapping counter with enable",
+    "body": [
+      "${1:cnt}_p : process (${2:clk})",
+      "begin",
+      "\tif rising_edge($2) then",
+      "\t\tif ${3:rst_n} = '0' then",
+      "\t\t\t$1 <= (others => '0');",
+      "\t\telsif ${4:en} = '1' then",
+      "\t\t\tif $1 = ${5:MAX_COUNT} then",
+      "\t\t\t\t$1 <= (others => '0');",
+      "\t\t\telse",
+      "\t\t\t\t$1 <= $1 + 1;",
+      "\t\t\tend if;",
+      "\t\tend if;",
+      "\tend if;",
+      "end process $1_p;$0"
+    ]
+  },
+  "Two-flop synchroniser": {
+    "prefix": "sync",
+    "description": "CDC synchroniser for a single-bit async input",
+    "body": [
+      "-- declare: signal ${1:din}_meta, $1_sync : std_logic := '0';",
+      "${1}_sync_p : process (${2:clk})",
+      "begin",
+      "\tif rising_edge($2) then",
+      "\t\t$1_meta <= $1;",
+      "\t\t$1_sync <= $1_meta;",
+      "\tend if;",
+      "end process ${1}_sync_p;$0"
+    ]
+  },
+  "Edge detector": {
+    "prefix": "edge",
+    "description": "One-cycle pulse on a rising edge of a (synchronous) signal",
+    "body": [
+      "-- declare: signal ${1:sig}_d : std_logic := '0';",
+      "${1}_edge_p : process (${2:clk})",
+      "begin",
+      "\tif rising_edge($2) then",
+      "\t\t$1_d <= $1;",
+      "\tend if;",
+      "end process ${1}_edge_p;",
+      "${1}_rise <= $1 and not $1_d;$0"
+    ]
+  },
+  "Shift register": {
+    "prefix": "shreg",
+    "description": "Serial-in shift register",
+    "body": [
+      "${1:sr}_p : process (${2:clk})",
+      "begin",
+      "\tif rising_edge($2) then",
+      "\t\t$1 <= $1($1'high - 1 downto 0) & ${3:din};",
+      "\tend if;",
+      "end process $1_p;$0"
+    ]
+  },
+  "Single-port RAM (inferred)": {
+    "prefix": "ram",
+    "description": "Block RAM inference template, read-first",
+    "body": [
+      "type ${1:t_ram} is array (0 to ${2:2**ADDR_W} - 1) of std_logic_vector(${3:DATA_W} - 1 downto 0);",
+      "signal ${4:ram} : $1 := (others => (others => '0'));",
+      "",
+      "-- (move the two lines above into the architecture's declarative part)",
+      "",
+      "$4_p : process (${5:clk})",
+      "begin",
+      "\tif rising_edge($5) then",
+      "\t\tif ${6:we} = '1' then",
+      "\t\t\t$4(to_integer(unsigned(${7:addr}))) <= ${8:din};",
+      "\t\tend if;",
+      "\t\t${9:dout} <= $4(to_integer(unsigned($7)));",
+      "\tend if;",
+      "end process $4_p;$0"
+    ]
+  },
+  "Direct entity instantiation": {
+    "prefix": "inst",
+    "description": "u_x : entity work.x port map (...); -- <leader>vi fills the ports for you",
+    "body": [
+      "${1:u_name} : entity work.${2:name}",
+      "\tport map (",
+      "\t\t${3:clk} => ${4:clk}$0",
+      "\t);"
+    ]
+  },
+  "Package with body": {
+    "prefix": "pkgb",
+    "description": "Package declaration and body",
+    "body": [
+      "library ieee;",
+      "use ieee.std_logic_1164.all;",
+      "use ieee.numeric_std.all;",
+      "",
+      "package ${1:$TM_FILENAME_BASE} is",
+      "\t$0",
+      "end package $1;",
+      "",
+      "package body $1 is",
+      "",
+      "end package body $1;"
+    ]
+  },
+  "TB: clock generator": {
+    "prefix": "tbclk",
+    "description": "Free-running clock that stops when sim_done is set",
+    "body": [
+      "${1:clk} <= not $1 after ${2:CLK_PERIOD} / 2 when not ${3:sim_done};$0"
+    ]
+  },
+  "TB: wait N clock cycles": {
+    "prefix": "tbwait",
+    "description": "for loop of rising edges",
+    "body": [
+      "for i in 1 to ${1:10} loop",
+      "\twait until rising_edge(${2:clk});",
+      "end loop;$0"
+    ]
+  },
+  "TB: check (assert)": {
+    "prefix": "check",
+    "description": "Self-checking assertion with the actual value in the message",
+    "body": [
+      "assert ${1:actual} = ${2:expected}",
+      "\treport \"${3:$1} mismatch: got \" & to_string($1) & \", expected \" & to_string($2)",
+      "\tseverity error;$0"
+    ]
+  },
+  "TB: report value": {
+    "prefix": "rpt",
+    "description": "report with time and value",
+    "body": ["report \"${1:msg}: \" & to_string(${2:sig});$0"]
+  },
+  "TB: finish simulation": {
+    "prefix": "finish",
+    "description": "End the simulation from a process (VHDL-2008)",
+    "body": ["std.env.finish;$0"]
+  },
+  "TB: stimulus from file": {
+    "prefix": "tbfile",
+    "description": "Read one integer per line from a text file and drive a signal",
+    "body": [
+      "${1:stim}_p : process",
+      "\tfile f        : text open read_mode is \"${2:stimulus.txt}\";",
+      "\tvariable l    : line;",
+      "\tvariable v    : integer;",
+      "begin",
+      "\twhile not endfile(f) loop",
+      "\t\treadline(f, l);",
+      "\t\tread(l, v);",
+      "\t\t${3:din} <= to_unsigned(v, $3'length);",
+      "\t\twait until rising_edge(${4:clk});",
+      "\tend loop;",
+      "\twait;",
+      "end process $1_p;",
+      "-- needs: use std.textio.all;$0"
+    ]
+  }
+}
